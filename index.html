@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIS ROBOTICS — Seed Funding Content Campaign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050607;
+  --bg2:#0a0d0f;
+  --panel:#0e1214;
+  --line:#1d2428;
+  --line2:#2b3439;
+  --txt:#e8eef0;
+  --dim:#7d8c93;
+  --acc:#8bff3e;      /* axis green */
+  --acc2:#3ee6ff;     /* cyan */
+  --warn:#ffb03e;
+  --bad:#ff5e5e;
+  --font-d:'Space Grotesk',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:var(--font-d);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* ---------- background grid + scanlines ---------- */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(139,255,62,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(139,255,62,.04) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 30%,#000 40%,transparent 100%);
+}
+.bg-scan{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.18) 2px 4px);
+}
+.bg-glow{
+  position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(120px);opacity:.14;
+}
+.glow1{width:520px;height:520px;background:var(--acc);top:-160px;right:-120px}
+.glow2{width:420px;height:420px;background:var(--acc2);bottom:-140px;left:-120px}
+/* ---------- layout ---------- */
+#app{position:relative;z-index:2;max-width:860px;margin:0 auto;padding:0 20px 120px}
+.screen{display:none;animation:fadeUp .45s ease both}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.blink{animation:blink 1.2s infinite}
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:26px;
+}
+.topbar img{height:26px}
+.score-chip{
+  font-family:var(--font-m);font-size:12px;color:var(--acc);
+  border:1px solid var(--line2);padding:6px 14px;border-radius:999px;
+  background:rgba(139,255,62,.06);display:flex;gap:8px;align-items:center;
+}
+.score-chip b{font-size:15px}
+/* ---------- terminal text ---------- */
+.term{font-family:var(--font-m);font-size:12.5px;color:var(--dim);letter-spacing:.4px}
+.term .p{color:var(--acc)}
+/* ---------- hero ---------- */
+.hero{padding:56px 0 34px;text-align:left}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;font-family:var(--font-m);
+  font-size:11px;letter-spacing:2px;color:var(--acc);border:1px solid var(--line2);
+  padding:7px 16px;border-radius:999px;background:rgba(139,255,62,.05);margin-bottom:26px;
+}
+.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:blink 1.4s infinite}
+h1{
+  font-size:clamp(38px,6.4vw,64px);line-height:1.02;font-weight:700;
+  letter-spacing:-1.5px;text-transform:uppercase;
+}
+h1 .g{color:var(--acc)}
+h1 .outline{
+  color:transparent;-webkit-text-stroke:1.5px var(--line2);
+}
+.hero-sub{
+  margin-top:22px;font-size:16px;color:var(--dim);max-width:560px;line-height:1.7;
+}
+.hero-sub b{color:var(--txt);font-weight:600}
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:10px;cursor:pointer;border:none;
+  font-family:var(--font-m);font-size:13px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:16px 30px;border-radius:6px;
+  transition:transform .15s,box-shadow .15s,background .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn-acc{background:var(--acc);color:#04140a}
+.btn-acc:hover{box-shadow:0 0 30px rgba(139,255,62,.35)}
+.btn-ghost{background:transparent;color:var(--txt);border:1px solid var(--line2)}
+.btn-ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+/* ---------- cards / panels ---------- */
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:26px;position:relative;overflow:hidden;
+}
+.panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(139,255,62,.4),transparent);
+}
+/* ---------- stats strip ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:34px 0}
+.stat{
+  border:1px solid var(--line);border-radius:10px;padding:18px 16px;background:var(--bg2);
+}
+.stat .v{font-family:var(--font-m);font-size:24px;font-weight:700;color:var(--acc)}
+.stat .k{font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+/* ---------- how to play ---------- */
+.howto{margin:26px 0}
+.howto h3{font-size:13px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;font-family:var(--font-m);margin-bottom:16px}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;gap:16px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.step .n{font-family:var(--font-m);color:var(--acc);font-weight:700;font-size:13px;min-width:26px}
+.step p{font-size:14px;color:#c4ced2;line-height:1.6}
+/* ---------- theme select ---------- */
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0}
+.theme-card{
+  border:1px solid var(--line);border-radius:14px;padding:28px 24px;cursor:pointer;
+  background:var(--bg2);transition:border-color .2s,transform .2s,box-shadow .2s;position:relative;
+  text-align:left;font-family:var(--font-d);color:var(--txt);width:100%;display:block;
+}
+.theme-card:hover{border-color:var(--acc);transform:translateY(-3px);box-shadow:0 12px 40px rgba(139,255,62,.12)}
+.theme-card .tag{font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--acc2);text-transform:uppercase}
+.theme-card h3{font-size:22px;margin:12px 0 10px;letter-spacing:-.5px}
+.theme-card p{font-size:13.5px;color:var(--dim);line-height:1.65}
+.theme-card .arrow{position:absolute;top:24px;right:22px;color:var(--acc);font-family:var(--font-m)}
+/* ---------- mission header ---------- */
+.m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.m-title{font-family:var(--font-m);font-size:12px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+.m-title b{color:var(--acc);font-size:15px}
+.progress{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:26px}
+.progress i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .5s ease;box-shadow:0 0 12px var(--acc)}
+/* ---------- quiz ---------- */
+.q-num{font-family:var(--font-m);font-size:11px;color:var(--acc2);letter-spacing:2px;margin-bottom:14px}
+.q-text{font-size:21px;font-weight:600;line-height:1.45;margin-bottom:24px;letter-spacing:-.3px}
+.opts{display:flex;flex-direction:column;gap:11px}
+.opt{
+  text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:16px 18px;cursor:pointer;color:var(--txt);font-family:var(--font-d);
+  font-size:14.5px;line-height:1.5;transition:border-color .15s,background .15s;display:flex;gap:14px;align-items:flex-start;
+}
+.opt .k{font-family:var(--font-m);color:var(--dim);font-size:12px;min-width:20px;padding-top:1px}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt:disabled{cursor:default}
+.opt.correct{border-color:var(--acc);background:rgba(139,255,62,.08)}
+.opt.correct .k{color:var(--acc)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,94,94,.07)}
+.opt.wrong .k{color:var(--bad)}
+.explain{
+  margin-top:20px;border-left:2px solid var(--acc);padding:14px 18px;
+  background:rgba(139,255,62,.05);border-radius:0 8px 8px 0;font-size:13.5px;
+  color:#c4ced2;line-height:1.7;display:none;
+}
+.explain.show{display:block;animation:fadeUp .3s ease}
+.explain b{color:var(--acc)}
+.q-foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.pts-pop{font-family:var(--font-m);font-size:13px;color:var(--acc);opacity:0;transition:opacity .3s}
+.pts-pop.show{opacity:1}
+/* ---------- mission reward ---------- */
+.reward-wrap{text-align:center;padding:30px 0 10px}
+.reward-ring{
+  width:150px;height:150px;margin:0 auto 26px;border-radius:50%;
+  border:2px solid var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 0 50px rgba(139,255,62,.25),inset 0 0 30px rgba(139,255,62,.08);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 30px rgba(139,255,62,.18)}50%{box-shadow:0 0 70px rgba(139,255,62,.4)}}
+.reward-ring .rv{font-family:var(--font-m);font-size:34px;font-weight:700;color:var(--acc)}
+.reward-ring .rk{font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+/* ---------- content kit ---------- */
+.kit-tabs{display:flex;gap:8px;margin:20px 0 22px;flex-wrap:wrap}
+.kit-tab{
+  font-family:var(--font-m);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;
+  padding:9px 18px;border-radius:999px;border:1px solid var(--line2);background:transparent;
+  color:var(--dim);cursor:pointer;transition:all .15s;
+}
+.kit-tab.active{border-color:var(--acc);color:var(--acc);background:rgba(139,255,62,.07)}
+.kit-body h4{font-size:17px;margin:0 0 12px}
+.kit-body p,.kit-body li{font-size:13.5px;color:#c4ced2;line-height:1.75}
+.kit-body ul{padding-left:20px;margin:10px 0 16px}
+.kit-body li{margin-bottom:6px}
+.kit-body b{color:var(--txt)}
+.fact-box{
+  border:1px dashed var(--line2);border-radius:10px;padding:16px 18px;margin:14px 0;
+  background:var(--bg2);font-family:var(--font-m);font-size:12.5px;color:#a8e08a;line-height:1.8;
+}
+.fact-box .fb-k{color:var(--dim)}
+/* ---------- checklist ---------- */
+.check-list{display:flex;flex-direction:column;gap:10px;margin:20px 0}
+.check-item{
+  display:flex;gap:14px;align-items:flex-start;padding:15px 17px;border:1px solid var(--line);
+  border-radius:10px;background:var(--bg2);cursor:pointer;transition:border-color .15s;
+}
+.check-item.done{border-color:var(--acc)}
+.check-item .box{
+  width:19px;height:19px;min-width:19px;border:1.5px solid var(--line2);border-radius:5px;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:#04140a;
+}
+.check-item.done .box{background:var(--acc);border-color:var(--acc)}
+.check-item p{font-size:13.5px;color:#c4ced2;line-height:1.6}
+.check-item.done p{color:var(--txt)}
+/* ---------- final ---------- */
+.final-hero{text-align:center;padding:40px 0 20px}
+.final-hero .big{font-family:var(--font-m);font-size:clamp(52px,9vw,84px);font-weight:700;color:var(--acc);line-height:1;text-shadow:0 0 40px rgba(139,255,62,.4)}
+.final-hero .lbl{font-size:12px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-top:10px}
+.rank-line{margin:24px 0;font-size:15px;color:var(--dim)}
+.rank-line b{color:var(--txt)}
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);text-align:center}
+footer .term{font-size:11px}
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--panel);border:1px solid var(--acc);color:var(--acc);
+  font-family:var(--font-m);font-size:12.5px;padding:12px 22px;border-radius:8px;
+  transition:transform .3s;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.5);
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+/* ---------- responsive ---------- */
+@media(max-width:640px){
+  .theme-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  h1{letter-spacing:-.8px}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-scan"></div>
+<div class="bg-glow glow1"></div>
+<div class="bg-glow glow2"></div>
+
+<div id="app">
+
+  <!-- top bar -->
+  <div class="topbar">
+    <img src="data:image/png;base64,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" alt="Axis Robotics">
+    <div class="score-chip">AXIS POINT <b id="scoreTop">0</b></div>
+  </div>
+
+  <!-- ============ SCREEN: INTRO ============ -->
+  <section class="screen active" id="scr-intro">
+    <div class="hero">
+      <div class="hero-badge"><span class="dot"></span>QUEST AKTIF · 28 JUL — 4 AGU 2026</div>
+      <h1>SEED FUNDING<br><span class="g">CONTENT</span> <span class="outline">CAMPAIGN</span></h1>
+      <p class="hero-sub">
+        Axis Robotics resmi mengamankan <b>Seed Funding $12 juta</b> yang dipimpin <b>Hack VC</b>.
+        Buktikan pemahamanmu lewat serangkaian misi, kumpulkan <b>Axis Point</b>, dan buka
+        <b>Content Kit</b> untuk membuat konten pemenang. Pemenang terpilih mendapat <b>75 Axis Point</b>!
+      </p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v">$12M</div><div class="k">Seed Round · Hack VC</div></div>
+      <div class="stat"><div class="v">100K+</div><div class="k">Kontributor Aktif</div></div>
+      <div class="stat"><div class="v">75 AP</div><div class="k">Reward Pemenang</div></div>
+    </div>
+
+    <div class="howto panel">
+      <h3>// Cara Bermain</h3>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><p>Pilih salah satu tema konten: <b>The Impact of Funding</b> atau <b>Ecosystem Deep Dive</b>.</p></div>
+        <div class="step"><span class="n">02</span><p>Selesaikan 3 misi intel — trivia akurat seputar Axis Robotics, pendanaan, dan arsitektur. Jawaban benar = Axis Point.</p></div>
+        <div class="step"><span class="n">03</span><p>Buka <b>Content Kit</b>: amunisi fakta terverifikasi, kerangka thread X, dan tips format agar kontenmu lolos kurasi admin.</p></div>
+        <div class="step"><span class="n">04</span><p>Centang checklist, posting kontenmu di X, lalu drop link di quest bot Telegram sebelum <b>4 Agustus 2026, 23:59 WIB</b>.</p></div>
+      </div>
+    </div>
+
+    <div style="margin-top:30px;display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-acc" onclick="go('scr-theme')">MULAI QUEST →</button>
+      <button class="btn btn-ghost" onclick="toggleSound()" id="btnSound">🔊 SOUND: ON</button>
+    </div>
+    <p class="term" style="margin-top:26px"><span class="p">gAxis@quest</span>:~$ inisialisasi protokol kampanye... <span class="blink">▊</span></p>
+  </section>
+
+  <!-- ============ SCREEN: THEME SELECT ============ -->
+  <section class="screen" id="scr-theme">
+    <p class="term"><span class="p">gAxis@quest</span>:~$ pilih jalur misi</p>
+    <h2 style="font-size:30px;margin:14px 0 4px;letter-spacing:-.8px">PILIH TEMA KONTENMU</h2>
+    <p style="color:var(--dim);font-size:14px;margin-top:8px">Tema menentukan misi dan Content Kit yang kamu terima. Keduanya sama-sama berpeluang menang 75 Axis Point.</p>
+
+    <div class="theme-grid">
+      <button class="theme-card" onclick="pickTheme('impact')">
+        <span class="arrow">→</span>
+        <span class="tag">Jalur A</span>
+        <h3>The Impact of Funding</h3>
+        <p>Bedah tajam mengapa pendanaan $12M ini krusial bagi ekosistem data robotika dan masa depan komersial Axis. Cocok untuk analis dan storyteller.</p>
+      </button>
+      <button class="theme-card" onclick="pickTheme('ecosystem')">
+        <span class="arrow">→</span>
+        <span class="tag">Jalur B</span>
+        <h3>Ecosystem Deep Dive</h3>
+        <p>Ulas tuntas arsitektur Axis Robotics: DePIN, teleoperation browser, hingga pembaruan V2. Cocok untuk penjelajah teknis.</p>
+      </button>
+    </div>
+    <button class="btn btn-ghost" onclick="go('scr-intro')">← KEMBALI</button>
+  </section>
+
+  <!-- ============ SCREEN: MISSION ============ -->
+  <section class="screen" id="scr-mission">
+    <div class="m-head">
+      <div class="m-title" id="mTitle">MISI 1/3 · <b>INTEL DASAR</b></div>
+      <div class="score-chip">AXIS POINT <b id="scoreMid">0</b></div>
+    </div>
+    <div class="progress"><i id="progBar" style="width:5%"></i></div>
+
+    <div class="panel" id="qPanel">
+      <div class="q-num" id="qNum"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="explain" id="qExplain"></div>
+      <div class="q-foot">
+        <span class="pts-pop" id="ptsPop">+10 AP</span>
+        <button class="btn btn-acc" id="btnNext" style="display:none" onclick="nextQ()">LANJUT →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: MISSION COMPLETE / KIT ============ -->
+  <section class="screen" id="scr-kit">
+    <div class="reward-wrap">
+      <div class="reward-ring">
+        <div class="rv" id="finalScore">0</div>
+        <div class="rk">Axis Point</div>
+      </div>
+      <h2 style="font-size:26px;letter-spacing:-.6px">SEMUA MISI SELESAI, gAxis! 🦾</h2>
+      <p style="color:var(--dim);font-size:14px;margin-top:10px">Content Kit untuk tema <b id="kitThemeName" style="color:var(--txt)"></b> telah terbuka. Gunakan amunisi ini untuk membuat konten pemenang.</p>
+    </div>
+
+    <div class="panel" style="margin-top:26px">
+      <div class="kit-tabs">
+        <button class="kit-tab active" onclick="kitTab(0,this)">📦 Amanu Fakta</button>
+        <button class="kit-tab" onclick="kitTab(1,this)">🧵 Kerangka Thread</button>
+        <button class="kit-tab" onclick="kitTab(2,this)">🎨 Format & Tips</button>
+        <button class="kit-tab" onclick="kitTab(3,this)">📋 Checklist Submit</button>
+      </div>
+      <div class="kit-body" id="kitBody"></div>
+    </div>
+
+    <div style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-acc" onclick="go('scr-final')">SELESAIKAN QUEST →</button>
+      <a class="btn btn-ghost" href="https://x.com/axisrobotics/status/2081711331791827387" target="_blank" rel="noopener noreferrer">REFERENSI RESMI ↗</a>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: FINAL ============ -->
+  <section class="screen" id="scr-final">
+    <div class="final-hero">
+      <div class="big" id="grandScore">0</div>
+      <div class="lbl">Total Axis Point Kamu</div>
+    </div>
+    <p class="rank-line" style="text-align:center" id="rankLine"></p>
+
+    <div class="panel">
+      <h3 style="font-family:var(--font-m);font-size:12px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:18px">// Langkah Terakhir</h3>
+      <div class="check-list" id="finalChecklist"></div>
+      <p class="term" style="margin-top:6px"><span class="p">deadline</span>: Selasa, 4 Agustus 2026 · 23:59 WIB · drop link di quest bot Telegram</p>
+    </div>
+
+    <div style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap">
+      <button class="btn btn-acc" onclick="copySummary()">📋 SALIN RINGKASAN QUEST</button>
+      <button class="btn btn-ghost" onclick="restart()">↺ MAIN LAGI (JALUR LAIN)</button>
+    </div>
+
+    <footer>
+      <p class="term">AXIS ROBOTICS SEED FUNDING CONTENT CAMPAIGN · good luck &amp; let's go, gAxis! 🦾🇮🇩</p>
+      <p class="term" style="margin-top:8px;color:var(--line2)">game edukasi komunitas — selalu verifikasi ke sumber resmi @axisrobotics</p>
+    </footer>
+  </section>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= DATA ================= */
+const THEMES = {
+  impact: {
+    name: "The Impact of Funding",
+    missions: [
+      {
+        title: "INTEL PENDANAAN",
+        qs: [
+          {
+            q: "Berapa total pendanaan Seed Round yang berhasil diamankan Axis Robotics, dan siapa lead investor-nya?",
+            opts: [
+              "$5 juta, dipimpin Nomad Capital",
+              "$12 juta, dipimpin Hack VC",
+              "$12 juta, dipimpin Pi Network Ventures",
+              "$20 juta, dipimpin 10K Ventures"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Axis Robotics mengumumkan seed round <b>$12 juta yang dipimpin Hack VC</b>, dengan partisipasi Nomad Capital, Pi Network Ventures, 10K Ventures, dan sejumlah angel investor."
+          },
+          {
+            q: "Masalah fundamental apa yang ingin dipecahkan Axis dengan dana ini?",
+            opts: [
+              "Kurangnya GPU untuk training model bahasa",
+              "Skalabilitas produksi data robotika yang terstruktur dan beragam untuk Physical AI",
+              "Harga robot humanoid yang terlalu mahal untuk konsumen",
+              "Regulasi ekspor chip AI antar negara"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Physical AI menghadapi <b>kelangkaan data</b> — LLM bisa scale dari triliunan token data internet, tapi Physical AI butuh miliaran trajektori gerak interaksi manusia-fisik yang tidak tersedia begitu saja."
+          },
+          {
+            q: "Selain Hack VC, investor mana saja yang ikut dalam putaran ini?",
+            opts: [
+              "Sequoia, a16z, Y Combinator",
+              "Nomad Capital, Pi Network Ventures, 10K Ventures, dan angel investors",
+              "Binance Labs, Coinbase Ventures, Pantera",
+              "SoftBank, Tiger Global, DST"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Partisipan round ini adalah <b>Nomad Capital, Pi Network Ventures, 10K Ventures</b>, dan berbagai angel investor."
+          }
+        ]
+      },
+      {
+        title: "INTEL EKOSISTEM DATA",
+        qs: [
+          {
+            q: "Apa tiga hambatan utama yang dihadapi Physical AI menurut Axis?",
+            opts: [
+              "Biaya, regulasi, dan energi",
+              "Data scarcity, generalization gap, dan embodiment fragmentation",
+              "Chip shortage, latensi cloud, dan baterai",
+              "Privasi, keamanan, dan etika AI"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Tiga hambatan itu adalah <b>data scarcity</b> (kelangkaan data), <b>generalization gap</b> (kesenjangan generalisasi), dan <b>embodiment fragmentation</b> (fragmentasi bentuk/hardware robot)."
+          },
+          {
+            q: "Berapa throughput platform teleoperation browser Axis dibanding pengumpulan data berbasis lab?",
+            opts: [
+              "Setara saja",
+              "2x lebih tinggi",
+              "10x lebih tinggi",
+              "100x lebih tinggi"
+            ],
+            a: 2,
+            ex: "<b>Fakta:</b> Browser-Based Sim Teleoperation Platform Axis menghasilkan throughput <b>10x lebih tinggi</b> dari koleksi berbasis lab — siapa pun bisa berkontribusi lewat browser."
+          },
+          {
+            q: "Berapa banyak data yang dihasilkan kontributor Axis setiap bulan saat ini?",
+            opts: [
+              "100 jam simulasi + 500 jam data ego",
+              "1.200+ jam simulasi dan 20.000+ jam data ego-sentris real",
+              "10 jam simulasi saja",
+              "1 juta jam video YouTube"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Dengan 100.000+ kontributor aktif (submit rata-rata 3–4x per hari), Axis menghasilkan <b>1.200+ jam data simulasi dan 20.000+ jam data ego-sentris</b> dunia nyata tiap bulan."
+          }
+        ]
+      },
+      {
+        title: "INTEL DAMPAK KOMERSIAL",
+        qs: [
+          {
+            q: "Bagaimana Axis mengomersialkan data robotikanya?",
+            opts: [
+              "Menjual robot humanoid langsung ke konsumen",
+              "Task Packages kustom untuk produsen hardware robotika, perusahaan model Physical AI, dan otomasi industri",
+              "Berlangganan aplikasi fitness robot",
+              "Menjual NFT robotik"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Axis mengirimkan <b>Task Packages</b> yang disesuaikan kebutuhan pelanggan. Partner awal termasuk Booster Robotics, Manycore Tech, Feagine Robotics, Dexmal, Lotus Car, Geely Auto, dan SomaStacks."
+          },
+          {
+            q: "Apa hasil benchmark Sim Dataset V1 Axis pada LIBERO-Plus?",
+            opts: [
+              "Tidak ada perbedaan dengan baseline",
+              "Pretraining π0.5 naik 4,9 poin dan mengungguli baseline RoboCasa365 sebesar 31,3 poin",
+              "Skor turun karena data simulasi tidak berguna",
+              "Hanya menang di satu kategori kecil"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Pretraining π0.5 dengan dataset Axis yang terdiversifikasi penuh meningkatkan success <b>+4,9 poin</b> di LIBERO-Plus, dan mengungguli baseline RoboCasa365 yang volumenya sama sebesar <b>31,3 poin</b> — bukti keunggulan Axis datang dari pipeline diversitasnya, bukan sekadar volume."
+          },
+          {
+            q: "Apa yang dimaksud 'compounding data engine' menurut founder Axis, Chris?",
+            opts: [
+              "Database statis yang dibeli sekali pakai",
+              "Sistem vertikal terintegrasi: jaringan kontributor global + iterasi model konstan, di mana tiap trajektori dan koreksi manusia mempercepat perbaikan model",
+              "Mesin untuk mencetak uang dari iklan robot",
+              "Sekumpulan spreadsheet data labeling"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Dataset statis tidak bisa menopang kecerdasan robot umum. <b>Compounding data engine</b> menghubungkan jaringan kontributor global dengan iterasi model terus-menerus — menciptakan flywheel intelijensia yang saling memperkuat."
+          }
+        ]
+      }
+    ],
+    kit: {
+      facts: [
+        ["Total Seed Round", "$12 juta — dipimpin Hack VC"],
+        ["Investor Partisipan", "Nomad Capital, Pi Network Ventures, 10K Ventures + angels"],
+        ["Masalah Inti", "Data scarcity, generalization gap, embodiment fragmentation"],
+        ["Throughput Teleop", "10x lebih tinggi dari koleksi berbasis lab"],
+        ["Produksi Data/Bulan", "1.200+ jam sim + 20.000+ jam data ego-sentris"],
+        ["Kontributor", "100.000+ aktif, submit 3–4x per hari"],
+        ["Benchmark", "+4,9 poin LIBERO-Plus; +31,3 poin vs RoboCasa365"],
+        ["Partner Komersial", "Booster Robotics, Manycore Tech, Feagine, Dexmal, Lotus Car, Geely Auto, SomaStacks"],
+        ["Launch", "Produk utama live di Base chain, 25 Maret 2026"]
+      ],
+      outline: [
+        "<b>Hook (Tweet 1):</b> Buka dengan angka $12M + Hack VC. Contoh angle: 'Robot butuh data. Axis baru saja dapat bahan bakar $12 juta.'",
+        "<b>Konteks (Tweet 2–3):</b> Jelaskan masalahnya — LLM punya triliunan token; Physical AI kekurangan miliaran trajektori gerak. Gunakan 3 hambatan: data scarcity, generalization gap, embodiment fragmentation.",
+        "<b>Solusi (Tweet 4–5):</b> Kenalkan compounding data engine dan flywheel-nya: trajektori gagal → koreksi manusia → model makin pintar → jangkauan edge-case makin luas.",
+        "<b>Bukti (Tweet 6–7):</b> Angka konkret: 100K+ kontributor, 20.000+ jam data ego/bulan, benchmark LIBERO-Plus +4,9 poin, deploy nyata (kampanye Little Prince's Rose → robot Franka menyiram tanaman).",
+        "<b>Dampak (Tweet 8–9):</b> Analisis tajammu: apa arti $12M ini untuk komersialisasi — Task Packages, partner industri (Lotus Car, Geely Auto), dan posisi Axis sebagai data engine Physical AI.",
+        "<b>Penutup (Tweet 10):</b> Opini orisinal + ajakan diskusi. Tag @axisrobotics. Jangan lupa link referensi resmi."
+      ],
+      tips: [
+        "<b>No AI slop:</b> tulis ulang semua fakta dengan bahasamu sendiri. Admin menilai pemikiran orisinal — analisis tajam &gt; rangkuman.",
+        "<b>Akurasi terverifikasi:</b> setiap angka harus bisa ditelusuri ke sumber resmi (thread X @axisrobotics, blog axisrobotics.ai, docs.axisrobotics.ai).",
+        "<b>Angle unik untuk jalur ini:</b> bandingkan dengan cara industri lain mengumpulkan data (lab teleop $40.000+/platform) vs model komunitas Axis — di situlah letak 'krusial'-nya funding ini.",
+        "<b>Visual:</b> infografis alur flywheel (task → data → koreksi → model) atau chart produksi data bulanan sangat menonjol.",
+        "<b>Engagement organik:</b> akhiri dengan pertanyaan yang memancing diskusi, balas komentar dengan substansi."
+      ]
+    }
+  },
+  ecosystem: {
+    name: "Ecosystem Deep Dive",
+    missions: [
+      {
+        title: "INTEL ARSITEKTUR",
+        qs: [
+          {
+            q: "Apa empat pilar Compounding Data Engine milik Axis?",
+            opts: [
+              "GPU cloud, token staking, DAO voting, NFT marketplace",
+              "Task Gen Engine, Browser-Based Sim Teleoperation, Ego Data Mobile Capture, Data Processing Pipeline",
+              "Robot arm, baterai, kamera, wifi",
+              "Chatbot, voice assistant, smart home, drone"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Empat pilar itu: <b>Task Gen Engine</b> (randomisasi tugas), <b>Browser-Based Sim Teleoperation</b>, <b>Ego Data Mobile Capture App</b>, dan <b>Data Processing Pipeline</b>."
+          },
+          {
+            q: "Teknologi apa yang memungkinkan teleoperation robot berjalan langsung di browser tanpa instalasi?",
+            opts: [
+              "Flash Player",
+              "MuJoCo yang dikompilasi ke WebAssembly (WASM), dirender dengan Three.js",
+              "Java Applet",
+              "Silverlight"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> MetaSim — lapisan infrastruktur Axis — menjalankan fisika <b>MuJoCo-WASM</b> langsung di browser dengan render Three.js di thread terpisah, sehingga kontrol tetap low-latency."
+          },
+          {
+            q: "Bagaimana Axis menangani keragaman end-effector robot (dari gripper sederhana sampai tangan dexterous)?",
+            opts: [
+              "Tiap robot butuh programmer khusus",
+              "Grasp templates + interpolation mapping: satu parameter skalar menginterpolasi pose rest ke pose genggam target",
+              "Tidak bisa, hanya support satu robot",
+              "Menggunakan remote control TV universal"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Axis memakai <b>grasp templates</b> (power, precision, tripod, pinch, dll.) — ruang joint 16+ dimensi diringkas jadi satu sumbu kontrol. Robot baru cukup didefinisikan rest pose + library template-nya."
+          }
+        ]
+      },
+      {
+        title: "INTEL DEPIN & SKALA",
+        qs: [
+          {
+            q: "Apa yang terjadi pada beta test Februari 2026?",
+            opts: [
+              "Server down dan event dibatalkan",
+              "18.000 user menghasilkan hampir 100.000 trajektori lintas 27 jenis tugas dalam 5 hari",
+              "Hanya 50 orang internal yang ikut",
+              "Axis menjual perusahaan"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Beta Feb 2026 membuktikan skala: <b>18.000+ kontributor komunitas, 27 jenis tugas, ~100.000 trajektori dalam 5 hari</b> — validasi task generation engine dan MetaSim."
+          },
+          {
+            q: "Apa bukti sim-to-real paling terkenal dari Axis?",
+            opts: [
+              "Kampanye Little Prince's Rose: 10.000+ trajektori dalam 3 hari, dilatih jadi policy, lalu robot Franka menyiram tanaman secara otonom",
+              "Robot Axis memenangkan balapan F1",
+              "Axis meluncurkan satelit",
+              "Belum ada bukti sama sekali"
+            ],
+            a: 0,
+            ex: "<b>Fakta:</b> Januari 2026, kampanye <b>Little Prince's Rose</b>: data komunitas diproses → policy training → deploy ke robot Franka fisik yang menyiram tanaman sepenuhnya otonom. Loop sim-to-real terbukti."
+          },
+          {
+            q: "Setelah trajektori dikumpulkan di browser, apa yang terjadi di backend?",
+            opts: [
+              "Langsung dihapus",
+              "Direplay & divalidasi, lalu diaugmentasi di IsaacSim dengan multi-view, randomisasi material dan pencahayaan",
+              "Dijual mentah tanpa QC",
+              "Dicetak jadi buku"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Tiap trajektori direplay di <b>NVIDIA IsaacSim</b> untuk augmentasi realistis (multi-view, domain randomization), lolos validasi fisik, dibersihkan, lalu diekspor ke pipeline training. Data tidak valid tidak pernah masuk training."
+          }
+        ]
+      },
+      {
+        title: "INTEL V2",
+        qs: [
+          {
+            q: "Apa perubahan paradigma terbesar di Axis V2?",
+            opts: [
+              "Pipeline satu arah (task → data → model) menjadi loop dua arah: policy yang dilatih menentukan task apa yang dibuka berikutnya",
+              "Axis berhenti menerima kontributor",
+              "Semua data sekarang berbayar",
+              "V2 hanya ganti warna logo"
+            ],
+            a: 0,
+            ex: "<b>Fakta:</b> V2 mengubah pipeline konvensional menjadi <b>closed loop dua arah</b> — kelemahan policy menentukan task berikutnya, koreksi kontributor melatih iterasi policy selanjutnya. Satu platform menghasilkan dua dataset: demonstration (pre-training) dan correction (post-training)."
+          },
+          {
+            q: "Apa itu human-gated DAgger (HG-DAgger) di V2?",
+            opts: [
+              "Algoritma yang memutuskan kapan mengambil alih kendali",
+              "Manusia — bukan algoritma — yang memutuskan kapan mengambil alih kendali dari policy dan kapan mengembalikannya",
+              "Fitur untuk memblokir pengguna",
+              "Nama robot baru Axis"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Pada <b>HG-DAgger</b> (Kelly et al., 2019), manusia yang melakukan gating. Axis menskalakannya dengan menjalankan loop di simulasi dan mendistribusikan supervisi ke komunitas — yang tadinya butuh 1 manusia mengawasi 1 robot terus-menerus."
+          },
+          {
+            q: "Urutan langkah dalam sebuah Post-training task di V2 adalah…",
+            opts: [
+              "Coding → Compile → Deploy → Shutdown",
+              "Rollout → Intervention → Correction → Return",
+              "Login → Logout → Login → Logout",
+              "Mint → Stake → Burn → Repeat"
+            ],
+            a: 1,
+            ex: "<b>Fakta:</b> Post-training task dimulai dari policy yang sudah terlatih: <b>Rollout</b> (policy mencoba otonom) → <b>Intervention</b> (kontributor mengambil alih saat policy keluar jalur) → <b>Correction</b> (kontributor menyuplai aksi yang benar) → <b>Return</b> (kendali dikembalikan ke policy)."
+          }
+        ]
+      }
+    ],
+    kit: {
+      facts: [
+        ["4 Pilar Engine", "Task Gen · Sim Teleoperation · Ego Capture · Data Pipeline"],
+        ["Sim Engine", "MetaSim: MuJoCo-WASM + Three.js di browser"],
+        ["Backend", "IsaacSim augmentation: multi-view, DR material & lighting"],
+        ["Throughput", "10x lab-based collection; ~100K trajektori / 5 hari (beta Feb 2026)"],
+        ["Sim-to-Real", "Little Prince's Rose → robot Franka menyiram tanaman otonom"],
+        ["V2 Loop", "Policy → task baru → koreksi manusia → policy baru (HG-DAgger)"],
+        ["2 Dataset V2", "Demonstration (off-policy) + Correction (on-policy)"],
+        ["Task Hall", "Indikator 3 tahap: Pre → Training → Post"],
+        ["Scale", "207+ tugas riset · 50K+ trajektori · 100K+ kontributor"]
+      ],
+      outline: [
+        "<b>Hook (Tweet 1):</b> 'Bagaimana cara melatih robot tanpa memiliki robot?' — kenalkan konsep teleoperation browser Axis.",
+        "<b>Layer 1 (Tweet 2–3):</b> Bedah Task Gen Engine — 12 kategori, randomisasi objek/layout/visual/embodiment. Kenapa diversitas > volume.",
+        "<b>Layer 2 (Tweet 4–5):</b> Bedah teleoperation: MuJoCo-WASM di browser, grasp templates, kontrol keyboard/gamepad. Siapa pun bisa jadi kontributor = jantung DePIN-nya.",
+        "<b>Layer 3 (Tweet 6):</b> Backend IsaacSim — replay, validasi fisik, augmentasi multi-view. Data mentah → data model-ready.",
+        "<b>V2 (Tweet 7–8):</b> Jelaskan closed loop: demonstration dataset vs correction dataset, HG-DAgger, dan mengapa on-policy correction > menambah data offline.",
+        "<b>Bukti (Tweet 9):</b> Angka: beta 18K user/100K trajektori, Little Prince's Rose → Franka arm, benchmark LIBERO-Plus.",
+        "<b>Penutup (Tweet 10):</b> Visimu tentang DePIN robotika + tag @axisrobotics."
+      ],
+      tips: [
+        "<b>No AI slop:</b> bedah dengan sudut pandangmu sendiri — misalnya analogikan loop V2 dengan cara manusia belajar (latihan → gagal → dikoreksi → mahir).",
+        "<b>Akurasi terverifikasi:</b> istilah teknis (HG-DAgger, on-policy, MuJoCo-WASM, IsaacSim) harus tepat. Cek docs.axisrobotics.ai dan blog 'Introducing Axis V2'.",
+        "<b>Angle unik untuk jalur ini:</b> kontraskan arsitektur Axis dengan pengumpulan data lab tradisional ($40.000+/platform, 1 operator 1 robot) — tabel perbandingan sangat kuat.",
+        "<b>Visual:</b> diagram arsitektur 4 pilar atau ilustrasi loop Rollout→Intervention→Correction→Return paling dicari.",
+        "<b>Engagement organik:</b> ajak pembaca mencoba platform teleop-nya sendiri — konten yang menggerakkan orang bernilai lebih."
+      ]
+    }
+  }
+};
+
+/* ================= STATE ================= */
+let state = {
+  theme: null,
+  missionIdx: 0,
+  qIdx: 0,
+  score: 0,
+  answered: false
+};
+let soundOn = true;
+
+/* ================= AUDIO (tiny synth) ================= */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type||'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||.06, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + (dur||.12));
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + (dur||.12));
+  }catch(e){}
+}
+const sfx = {
+  click: ()=>beep(660,.07,'square',.04),
+  good:  ()=>{beep(523,.1,'square',.06); setTimeout(()=>beep(784,.14,'square',.06),90);},
+  bad:   ()=>beep(180,.25,'sawtooth',.05),
+  win:   ()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.06),i*110));}
+};
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('btnSound').textContent = soundOn ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+}
+
+/* ================= NAV ================= */
+function go(id){
+  sfx.click();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function updScore(){
+  document.getElementById('scoreTop').textContent = state.score;
+  document.getElementById('scoreMid').textContent = state.score;
+}
+
+/* ================= THEME ================= */
+function pickTheme(t){
+  sfx.good();
+  state.theme = t;
+  state.missionIdx = 0; state.qIdx = 0; state.score = 0;
+  updScore();
+  toast('Jalur dipilih: ' + THEMES[t].name);
+  renderQ();
+  go('scr-mission');
+}
+
+/* ================= QUIZ ENGINE ================= */
+function mission(){ return THEMES[state.theme].missions[state.missionIdx]; }
+function allQs(){ return THEMES[state.theme].missions.flatMap(m=>m.qs); }
+function totalQ(){ return allQs().length; }
+function doneQ(){
+  let d = 0;
+  for(let i=0;i<state.missionIdx;i++) d += THEMES[state.theme].missions[i].qs.length;
+  return d + state.qIdx;
+}
+
+function renderQ(){
+  const m = mission();
+  const q = m.qs[state.qIdx];
+  state.answered = false;
+  document.getElementById('mTitle').innerHTML =
+    'MISI ' + (state.missionIdx+1) + '/3 · <b>' + m.title + '</b>';
+  document.getElementById('progBar').style.width = Math.max(5,(doneQ()/totalQ())*100) + '%';
+  document.getElementById('qNum').textContent =
+    'PERTANYAAN ' + (doneQ()+1) + ' / ' + totalQ();
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qExplain').className = 'explain';
+  document.getElementById('qExplain').innerHTML = '';
+  document.getElementById('btnNext').style.display = 'none';
+  document.getElementById('ptsPop').className = 'pts-pop';
+  const box = document.getElementById('qOpts');
+  box.innerHTML = '';
+  const keys = ['A','B','C','D'];
+  q.opts.forEach((o,i)=>{
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = '<span class="k">' + keys[i] + '</span><span>' + o + '</span>';
+    b.onclick = ()=>answer(i,b);
+    box.appendChild(b);
+  });
+}
+
+function answer(i,btn){
+  if(state.answered) return;
+  state.answered = true;
+  const q = mission().qs[state.qIdx];
+  const opts = document.querySelectorAll('#qOpts .opt');
+  opts.forEach(o=>o.disabled = true);
+  opts[q.a].classList.add('correct');
+  if(i === q.a){
+    state.score += 10;
+    sfx.good();
+    document.getElementById('ptsPop').textContent = '+10 AP ✓';
+  } else {
+    btn.classList.add('wrong');
+    sfx.bad();
+    document.getElementById('ptsPop').textContent = '+0 AP — jawaban benar ditandai hijau';
+  }
+  document.getElementById('ptsPop').classList.add('show');
+  const ex = document.getElementById('qExplain');
+  ex.innerHTML = q.ex;
+  ex.classList.add('show');
+  updScore();
+  document.getElementById('btnNext').style.display = 'inline-flex';
+}
+
+function nextQ(){
+  const m = mission();
+  if(state.qIdx < m.qs.length - 1){
+    state.qIdx++;
+    renderQ();
+  } else if(state.missionIdx < THEMES[state.theme].missions.length - 1){
+    state.missionIdx++;
+    state.qIdx = 0;
+    toast('MISI ' + (state.missionIdx) + ' SELESAI — misi berikutnya terbuka!');
+    renderQ();
+  } else {
+    // all done -> kit
+    sfx.win();
+    document.getElementById('finalScore').textContent = state.score;
+    document.getElementById('kitThemeName').textContent = THEMES[state.theme].name;
+    renderKit(0);
+    go('scr-kit');
+  }
+}
+
+/* ================= CONTENT KIT ================= */
+let kitIdx = 0;
+function kitTab(i,el){
+  sfx.click();
+  kitIdx = i;
+  document.querySelectorAll('.kit-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderKit(i);
+}
+function renderKit(i){
+  const kit = THEMES[state.theme].kit;
+  const body = document.getElementById('kitBody');
+  if(i === 0){
+    let h = '<h4>Amunisi Fakta Terverifikasi</h4><p>Setiap angka di bawah bisa kamu kutip langsung — semua bersumber resmi.</p>';
+    kit.facts.forEach(f=>{
+      h += '<div class="fact-box"><span class="fb-k">' + f[0] + ':</span> ' + f[1] + '</div>';
+    });
+    body.innerHTML = h;
+  } else if(i === 1){
+    let h = '<h4>Kerangka Thread X (10 Tweet)</h4><p>Struktur terbukti rapi untuk deep dive — sesuaikan dengan suaramu sendiri:</p><ul>';
+    kit.outline.forEach(o=>{ h += '<li>' + o + '</li>'; });
+    h += '</ul>';
+    body.innerHTML = h;
+  } else if(i === 2){
+    let h = '<h4>Format & Tips Menang Kurasi Admin</h4><ul>';
+    kit.tips.forEach(t=>{ h += '<li>' + t + '</li>'; });
+    h += '</ul>';
+    body.innerHTML = h;
+  } else {
+    body.innerHTML =
+      '<h4>Checklist Sebelum Submit</h4><p>Centang semua sebelum drop link di quest bot Telegram:</p>' +
+      '<div class="check-list">' +
+      checkItem('Konten memakai salah satu tema: ' + THEMES[state.theme].name) +
+      checkItem('Semua fakta & angka sudah dicek ke sumber resmi (@axisrobotics)') +
+      checkItem('Tulisan orisinal — bukan hasil copy-paste / AI slop') +
+      checkItem('Format rapi: thread X terstruktur / infografis / video ulasan singkat') +
+      checkItem('Sudah tag @axisrobotics dan memakai hashtag kampanye') +
+      checkItem('Link postingan siap di-drop ke quest bot Telegram sebelum 4 Agu 2026, 23:59 WIB') +
+      '</div>';
+    bindChecks();
+  }
+}
+function checkItem(txt){
+  return '<div class="check-item" onclick="toggleCheck(this)"><span class="box"></span><p>' + txt + '</p></div>';
+}
+function toggleCheck(el){
+  el.classList.toggle('done');
+  sfx.click();
+  el.querySelector('.box').textContent = el.classList.contains('done') ? '✓' : '';
+}
+function bindChecks(){}
+
+/* ================= FINAL ================= */
+function buildFinal(){
+  document.getElementById('grandScore').textContent = state.score;
+  const max = totalQ() * 10;
+  const pct = state.score / max;
+  let rank;
+  if(pct === 1) rank = 'PERFECT — <b>Axis Intel Elite</b> 🏆 Kontenmu punya fondasi fakta kelas admin.';
+  else if(pct >= .75) rank = 'Kuat — <b>Data Engine Navigator</b> 🦾 Sedikit lagi sempurna, cek ulang misi yang terlewat.';
+  else if(pct >= .5) rank = 'Solid — <b>Contributor Cadangan</b>. Pelajari Content Kit baik-baik sebelum menulis.';
+  else rank = 'Pemanasan — <b>Rookie Operator</b>. Main lagi jalur lain sambil menyerap faktanya!';
+  document.getElementById('rankLine').innerHTML = 'Rank kamu: ' + rank;
+  document.getElementById('finalChecklist').innerHTML =
+    checkItem('Konten selesai dibuat sesuai tema: ' + THEMES[state.theme].name) +
+    checkItem('Fakta terverifikasi dari sumber resmi') +
+    checkItem('Sudah posting di X (thread / infografis / video)') +
+    checkItem('Link sudah di-drop di quest bot Telegram') +
+    checkItem('Sebelum deadline: 4 Agustus 2026, 23:59 WIB');
+}
+
+function copySummary(){
+  const txt =
+    '🦾 AXIS ROBOTICS SEED FUNDING CONTENT CAMPAIGN\n' +
+    'Jalur: ' + THEMES[state.theme].name + '\n' +
+    'Skor Quest: ' + state.score + ' Axis Point\n' +
+    'Timeline: 28 Jul — 4 Agu 2026 (23:59 WIB)\n' +
+    'Submit: drop link X di quest bot Telegram\n' +
+    'Reward: 75 Axis Point untuk pemenang terpilih!\n' +
+    'Referensi: https://x.com/axisrobotics/status/2081711331791827387';
+  navigator.clipboard.writeText(txt).then(()=>toast('Ringkasan tersalin! 📋'))
+    .catch(()=>toast('Gagal menyalin — salin manual ya'));
+}
+
+function restart(){
+  state = {theme:null, missionIdx:0, qIdx:0, score:0, answered:false};
+  updScore();
+  go('scr-theme');
+}
+
+/* hook final build when entering final screen */
+const _go = go;
+go = function(id){ if(id==='scr-final') buildFinal(); _go(id); };
+</script>
+</body>
+</html>
